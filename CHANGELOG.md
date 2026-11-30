@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add an optional HTTPX-backed blocking API under `reduct.sync`, [PR-XXX](https://github.com/reductstore/reduct-py/pull/XXX)
 - Add opt-in synchronous write support, [PR-191](https://github.com/reductstore/reduct-py/pull/191)
 
 ## 1.21.0 - 2026-09-17
