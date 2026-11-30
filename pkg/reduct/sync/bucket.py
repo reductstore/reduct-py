@@ -398,7 +398,7 @@ class Bucket:  # pylint: disable=too-many-public-methods
         """
 
         def iter_body():
-            for _, payload in batch._raw_items():
+            for _, payload in batch._raw_items():  # pylint: disable=protected-access
                 yield payload
 
         content_length, record_headers = make_headers_v1(batch)
@@ -439,7 +439,7 @@ class Bucket:  # pylint: disable=too-many-public-methods
             )
 
         def iter_body():
-            for _, payload in batch._raw_items():
+            for _, payload in batch._raw_items():  # pylint: disable=protected-access
                 yield payload
 
         content_length, record_headers = make_headers_v2(batch)
