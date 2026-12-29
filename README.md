@@ -4,7 +4,8 @@
 [![PyPI - Downloads](https://img.shields.io/pypi/dm/reduct-py)](https://pypi.org/project/reduct-py/)
 [![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/reductstore/reduct-py/ci.yml?branch=main)](https://github.com/reductstore/reduct-py/actions)
 
-This package provides an asynchronous HTTP client for interacting with  [ReductStore](https://www.reduct.store) in Python.
+This package provides asynchronous and optional blocking HTTP clients for
+interacting with [ReductStore](https://www.reduct.store) in Python.
 
 ## Features
 
@@ -23,6 +24,13 @@ To install this package, run the following command:
 
 ```
 pip install reduct-py
+```
+
+The default `reduct.Client` API is asynchronous. Install the optional HTTPX
+extra to use the blocking API:
+
+```
+pip install "reduct-py[httpx]"
 ```
 
 ## Example
@@ -71,6 +79,27 @@ if __name__ == "__main__":
 ```
 
 For more examples, see the [Guides](https://reduct.store/docs/guides) section in the ReductStore documentation.
+
+## Blocking API
+
+The optional blocking API is available separately, so existing imports retain
+their asynchronous behavior. HTTP/2 can be enabled when creating the client;
+HTTPX will fall back to HTTP/1.1 when a server or proxy does not offer it.
+
+```python
+from reduct import BucketSettings
+from reduct.sync import Client
+
+with Client("http://localhost:8383", api_token="my-token", http2=True) as client:
+    bucket = client.create_bucket("my-bucket", BucketSettings(), exist_ok=True)
+    bucket.write("sensor", b"first value", timestamp="2024-01-01T10:00:00Z")
+
+    with bucket.read("sensor") as record:
+        print(record.read_all())
+
+    for record in bucket.query("sensor"):
+        print(record.timestamp, record.read_all())
+```
 
 
 ### Supported ReductStore Versions and Backward Compatibility

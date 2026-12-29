@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import warnings
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
@@ -11,11 +10,12 @@ from aiohttp import ClientTimeout, ClientResponse
 from aiohttp.client_exceptions import ClientConnectorError
 
 from reduct.error import ReductError
-from reduct.version import __version__
-
-VERSION_MAJOR, VERSION_MINOR = map(int, __version__.split(".")[:2])
-
-API_PREFIX = "/api/v1"
+from reduct._http_common import (
+    API_PREFIX,
+    check_server_api_version,
+    extract_api_version,
+    request_headers,
+)
 
 
 class HttpClient:
@@ -50,27 +50,7 @@ class HttpClient:
     ) -> AsyncIterator[ClientResponse]:
         """HTTP request with ReductError exception"""
 
-        extra_headers = kwargs.pop("extra_headers", {})
-        expect100 = False
-
-        if "content_length" in kwargs:
-            content_length = kwargs["content_length"]
-            extra_headers["Content-Length"] = str(content_length)
-            if content_length > self.FILE_SIZE_FOR_100_CONTINUE:
-                # Use 100-continue for large files
-                expect100 = True
-
-            del kwargs["content_length"]
-
-        if "content_type" in kwargs:
-            extra_headers["Content-Type"] = str(kwargs["content_type"])
-            del kwargs["content_type"]
-
-        if "labels" in kwargs:
-            if kwargs["labels"]:
-                for name, value in kwargs["labels"].items():
-                    extra_headers[f"x-reduct-label-{name}"] = str(value)
-            del kwargs["labels"]
+        extra_headers, expect100 = request_headers(self._headers, kwargs)
 
         kwargs["verify_ssl"] = self._verify_ssl
 
@@ -102,7 +82,7 @@ class HttpClient:
             async with session.request(
                 method,
                 f"{self._url}{path.strip()}",
-                headers=dict(self._headers, **extra_headers),
+                headers=extra_headers,
                 **kwargs,
             ) as response:
                 api_version = response.headers.get("x-reduct-api")
@@ -162,21 +142,8 @@ class HttpClient:
 
 def _extract_api_version(version: str) -> tuple[int, int]:
     """Extract version"""
-    major, minor = version.split(".")
-    return int(major), int(minor)
+    return extract_api_version(version)
 
 
 def _check_server_api_version(api_version):
-    major, minor = _extract_api_version(api_version)
-    if major != VERSION_MAJOR:
-        raise ReductError(
-            400,
-            f"Unsupported API version {major}.{minor}. "
-            f"Client version is {VERSION_MAJOR}.{VERSION_MINOR}.",
-        )
-    if minor + 2 < VERSION_MINOR:
-        warnings.warn(
-            f"Warning: Server API version is too old: {api_version}, "
-            f"please update the server to {VERSION_MAJOR}.{VERSION_MINOR}\n",
-            UserWarning,
-        )
+    return check_server_api_version(api_version)

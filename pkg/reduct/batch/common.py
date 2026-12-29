@@ -14,6 +14,7 @@ class BaseBatch:
 
     def __init__(self):
         self._records: dict[tuple[str, int], Record] = {}
+        self._payloads: dict[tuple[str, int], bytes] = {}
         self._total_size = 0
         self._last_access = 0
 
@@ -60,10 +61,15 @@ class BaseBatch:
         self._total_size += record.size
         self._last_access = time.time()
         self._records[(entry, ts)] = record
+        self._payloads[(entry, ts)] = data
 
     def items(self) -> list[tuple[tuple[str, int], Record]]:
         """Get records as dict items"""
         return sorted(self._records.items())
+
+    def _raw_items(self) -> list[tuple[tuple[str, int], bytes]]:
+        """Return the payloads used to build this batch without an event loop."""
+        return sorted(self._payloads.items())
 
     @property
     def size(self) -> int:
@@ -78,6 +84,7 @@ class BaseBatch:
     def clear(self):
         """Clear batch"""
         self._records.clear()
+        self._payloads.clear()
         self._total_size = 0
         self._last_access = 0
 
