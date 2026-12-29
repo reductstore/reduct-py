@@ -33,6 +33,9 @@ jobs:
         run: python3 -m pip install --no-cache --upgrade pip pipx
 
       - name: Build package
+        env:
+          PIPX_HOME: ${{ runner.temp }}/pipx
+          PIPX_BIN_DIR: ${{ runner.temp }}/pipx/bin
         run: pipx run build --wheel
 
       - uses: actions/upload-artifact@master
