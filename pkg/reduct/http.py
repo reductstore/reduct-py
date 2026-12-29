@@ -132,7 +132,6 @@ class HttpClient:
         async with self.request(method, path, **kwargs) as response:
             async for chunk in response.content.iter_chunked(chunk_size):
                 yield chunk
-        return
 
     @property
     def api_version(self) -> tuple[int, int] | None:
